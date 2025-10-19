@@ -1,0 +1,76 @@
+# Production Environment Configuration
+# IMPORTANT: First apply shared/ to create VPC, RDS, and ECR!
+
+project_name = "booking-app"
+environment  = "prod"
+aws_region   = "eu-central-1"
+
+# ===== Shared Infrastructure References =====
+# Get these values from: cd ../shared && terraform output
+
+vpc_id             = "vpc-XXXXX"  # From shared output: vpc_id
+private_subnet_ids = ["subnet-XXXXX", "subnet-YYYYY"]
+public_subnet_ids  = ["subnet-AAAAA", "subnet-BBBBB"]
+
+# RDS (shared instance)
+rds_address           = "booking-app-shared-postgres.xxxxx.rds.amazonaws.com"
+rds_port              = 5432
+rds_security_group_id = "sg-XXXXX"
+
+# Database
+db_name_prod = "booking_prod"  # IMPORTANT: Create this DB manually first!
+db_username  = "booking_admin"  # Same as shared RDS
+db_password  = "YOUR-SHARED-RDS-PASSWORD"  # Same password!
+
+# ===== Network Configuration =====
+ecs_assign_public_ip = true  # Same as shared VPC NAT Gateway setting
+
+# ===== ECS Cluster Settings (Production-grade) =====
+enable_container_insights = true   # Enable monitoring for production
+use_fargate_spot         = false   # Use regular Fargate for stability
+log_retention_days       = 30      # Longer retention for production
+enable_ecs_exec          = false   # Disable for security
+
+# ===== Booking API Configuration =====
+api_image_url = "ACCOUNT_ID.dkr.ecr.eu-central-1.amazonaws.com/booking-api"
+api_image_tag = "v1.0.0"  # Use specific version tags in production!
+
+api_cpu           = 512   # 0.5 vCPU (more power)
+api_memory        = 1024  # 1 GB
+api_desired_count = 2     # At least 2 for high availability
+
+api_container_port = 8080
+
+# ===== Booking Client Configuration =====
+client_image_url = "ACCOUNT_ID.dkr.ecr.eu-central-1.amazonaws.com/booking-client"
+client_image_tag = "v1.0.0"
+
+client_cpu           = 512
+client_memory        = 1024
+client_desired_count = 2  # At least 2 for reliability
+
+# ===== ALB Configuration =====
+alb_certificate_arn            = "arn:aws:acm:eu-central-1:ACCOUNT:certificate/XXXXX"  # Add SSL cert!
+enable_alb_deletion_protection = true  # Enable protection in production
+
+# ===== Secrets (PRODUCTION VALUES - keep secure!) =====
+jwt_secret         = "STRONG-JWT-SECRET-PROD-CHANGE-ME"
+telegram_bot_token = "your-PRODUCTION-telegram-bot-token"
+
+# ===== IMPORTANT: Before first apply =====
+# 1. Ensure shared infrastructure is created
+# 2. Create prod database:
+#    psql -h ... -U booking_admin -d postgres
+#    CREATE DATABASE booking_prod;
+# 3. Copy outputs from shared
+# 4. Test in dev first!
+# 5. Apply prod:
+#    terraform init
+#    terraform apply
+
+# ===== Cost Estimate for Prod =====
+# - ECS Fargate (4 tasks): ~$80/month
+# - ALB: ~$16/month
+# - CloudWatch Logs: ~$5/month
+# - Container Insights: ~$20/month
+# Total: ~$121/month (RDS is in shared)

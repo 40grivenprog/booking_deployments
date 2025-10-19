@@ -1,0 +1,47 @@
+# Shared Infrastructure Configuration
+# This creates VPC, RDS, and ECR shared between dev and prod
+
+project_name = "booking-app"
+aws_region   = "eu-central-1"
+
+# VPC Configuration (shared by dev and prod)
+vpc_cidr           = "10.0.0.0/16"
+az_count           = 2
+enable_nat_gateway = false  # Set to true if you need outbound internet from private subnets ($32/month)
+single_nat_gateway = true   # Use single NAT for cost optimization
+
+# ECR Repositories
+ecr_repository_names = [
+  "booking-api",
+  "booking-client"
+]
+
+ecr_image_retention_count   = 10
+ecr_untagged_retention_days = 7
+
+# RDS Configuration (one instance for both dev and prod)
+postgres_version       = "16.4"
+postgres_major_version = "16"
+
+db_instance_class    = "db.t3.micro"  # ~$13/month
+db_allocated_storage = 20             # GB
+db_storage_encrypted = true
+
+db_name     = "postgres"  # Initial DB (will create booking_dev and booking_prod manually)
+db_username = "booking_admin"
+db_password = "CHANGE-ME-STRONG-PASSWORD"  # IMPORTANT: Use strong password!
+
+# For dev/small projects
+db_multi_az                  = false
+db_backup_retention_period   = 7
+db_deletion_protection       = false  # Set to true for production
+db_skip_final_snapshot       = true   # Set to false for production
+db_monitoring_interval       = 0      # Set to 60 for production monitoring
+db_performance_insights_enabled = false
+
+# Cost estimate for shared infrastructure:
+# - VPC: Free
+# - NAT Gateway: $0 (disabled) or $32/month (if enabled)
+# - RDS t3.micro: ~$13/month
+# - ECR: Pay for storage (~$0.10/GB)
+# Total: ~$13-45/month depending on NAT Gateway

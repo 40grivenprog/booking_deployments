@@ -1,0 +1,82 @@
+# Development Environment Configuration
+# IMPORTANT: First apply shared/ to create VPC, RDS, and ECR!
+
+project_name = "booking-app"
+environment  = "dev"
+aws_region   = "eu-central-1"
+
+# ===== Shared Infrastructure References =====
+# Get these values from: cd ../shared && terraform output
+
+vpc_id             = "vpc-XXXXX"  # From shared output: vpc_id
+private_subnet_ids = ["subnet-XXXXX", "subnet-YYYYY"]  # From shared output: private_subnet_ids
+public_subnet_ids  = ["subnet-AAAAA", "subnet-BBBBB"]  # From shared output: public_subnet_ids
+
+# RDS (shared instance)
+rds_address           = "booking-app-shared-postgres.xxxxx.rds.amazonaws.com"  # From shared output: rds_address
+rds_port              = 5432  # From shared output: rds_port
+rds_security_group_id = "sg-XXXXX"  # From shared output: rds_security_group_id
+
+# Database
+db_name_dev  = "booking_dev"  # IMPORTANT: Create this DB manually first! (see below)
+db_username  = "booking_admin"  # Same as shared RDS master username
+db_password  = "YOUR-SHARED-RDS-PASSWORD"  # Same password as shared RDS!
+
+# ===== Network Configuration =====
+ecs_assign_public_ip = true  # Set to true if NAT Gateway disabled in shared VPC
+
+# ===== ECS Cluster Settings =====
+enable_container_insights = false  # Set to false to save $20/month in dev
+use_fargate_spot         = true    # Use Spot for 70% cost savings in dev!
+log_retention_days       = 7
+enable_ecs_exec          = true    # Enable for debugging
+
+# ===== Booking API Configuration =====
+api_image_url = "ACCOUNT_ID.dkr.ecr.eu-central-1.amazonaws.com/booking-api"  # From shared output
+api_image_tag = "latest"
+
+api_cpu           = 256  # 0.25 vCPU
+api_memory        = 512  # 512 MB
+api_desired_count = 1    # Single instance for dev
+
+api_container_port = 8080
+
+# ===== Booking Client Configuration =====
+client_image_url = "ACCOUNT_ID.dkr.ecr.eu-central-1.amazonaws.com/booking-client"  # From shared output
+client_image_tag = "latest"
+
+client_cpu           = 256
+client_memory        = 512
+client_desired_count = 1
+
+# ===== ALB Configuration =====
+alb_certificate_arn            = null   # No SSL for dev
+enable_alb_deletion_protection = false
+
+# ===== Secrets (REQUIRED) =====
+jwt_secret         = "your-jwt-secret-dev-CHANGE-ME"
+telegram_bot_token = "your-telegram-bot-token-dev"
+
+# ===== IMPORTANT: Before first apply =====
+# 1. Apply shared infrastructure:
+#    cd ../shared && terraform apply
+#
+# 2. Create dev database on shared RDS:
+#    psql -h booking-app-shared-postgres.xxxxx.rds.amazonaws.com -U booking_admin -d postgres
+#    CREATE DATABASE booking_dev;
+#    \q
+#
+# 3. Copy outputs from shared to this file:
+#    cd ../shared && terraform output
+#    Then paste vpc_id, subnet_ids, rds_address, etc.
+#
+# 4. Apply dev environment:
+#    terraform init
+#    terraform apply
+#
+# ===== Cost Estimate for Dev =====
+# - ECS Fargate Spot (2 tasks): ~$7/month
+# - ALB: ~$16/month
+# - CloudWatch Logs: ~$2/month
+# - Container Insights: $0 (disabled)
+# Total: ~$25/month (RDS is in shared)
